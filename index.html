@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>《边狱巴士》人格档案交互设计</title>
+<style>
+body{margin:auto;background:#090f1b;color:#eaf3ff;font:16px/1.6 system-ui;max-width:1440px}
+header,nav,footer,section{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding:16px 4%;letter-spacing:3px;color:#a9d7ff;border-bottom:1px solid #304561}
+main{display:grid;grid-template-columns:46% 54%}
+aside{background:center top/cover;min-height:680px;aspect-ratio:4/5;position:relative;width:100%}
+footer{position:absolute;bottom:0;left:0;right:0;padding:70px 5% 6%;background:linear-gradient(transparent,#090f1b)}
+article{padding:7%;display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+h1,h2,strong{font-family:serif;font-weight:500;line-height:1.3}
+h1,strong{font-size:clamp(28px,4vw,60px);margin:15px 0}
+h2{font-size:26px}small,b{color:#a9d7ff;letter-spacing:1px}
+button{font:inherit;background:#121f33;border:1px solid #304561;color:inherit;cursor:pointer;padding:12px 14px;flex:1}
+button[aria-pressed=true],.primary{background:#1c416f;border-color:#5896db}
+button.wine{background:#801d34;border-color:#ff9db3}
+button:hover{background:#305b8e}section button,footer button{flex:none}
+section{margin:26px 0;flex-wrap:wrap}section div{flex:1;background:#121f33;padding:14px 10px;min-width:75px}
+b{display:block;font-size:25px}progress{width:100%;accent-color:#5896db;height:24px}
+p{color:#bfcee0}#next{flex:none;align-self:end;width:54%}
+@media(max-width:850px){main{display:block}aside{min-height:0;aspect-ratio:1.15}article{padding:5%}button{font-size:14px;padding:10px 6px}header{font-size:12px}section div{min-width:55px;font-size:13px}b{font-size:19px}}
+</style>
+<header>THE INDEX <small>蜘蛛巢 / SINNER 01</small></header>
+<main><aside id="portrait"><footer><strong>YI SANG</strong><nav id="art"></nav></footer></aside>
+<article><nav id="tabs"></nav><div id="view" aria-live="polite"></div><button class="primary" id="next"></button></article></main>
+<script>
+const el=id=>document.getElementById(id)
+let page=0,skill=0,artwork=1,saved=false,count=0,released=false
+const names=['人格档案','技能目录','代行演示']
+const data=[
+['将冻结之血缠绕三百三十次','暴食 · 打击',3,4,2,1,'使用时增加 2 层呼吸法。第一枚硬币命中时获得 2 点呼吸法。'],
+['于无声之掌声中沉醉，无言而悲怆地贯穿','傲慢 · 突刺',4,4,3,1,'使用时获得 3 点呼吸法。第一枚硬币命中时施加 3 点沉沦。'],
+['举刃对笑，如落叶之香气般对瀑布哭泣','忧郁 · 斩击',4,3,4,1,'回合开始时持有 9 层代行，转为特殊技。'],
+['Furioso-Replica','暴怒 · 斩击',3,3,9,7,'战斗开始时，九枚硬币全部转为不可摧毁。使用后消耗全部代行。']]
+function choices(id,items,active,select){
+ el(id).replaceChildren(...items.map((label,i)=>{
+ const btn=document.createElement('button')
+ btn.textContent=label
+ btn.setAttribute('aria-pressed',active===i)
+ btn.onclick=()=>{select(i);render()}
+ return btn}))
+}
+function stats(labels,values){
+ return '<section>'+labels.map((s,i)=>'<div>'+s+'<b>'+values[i]+'</b></div>').join('')+'</section>'
+}
+function render(){
+ el('portrait').style.backgroundImage='url(assets/Yi-Sang-'+(artwork?'Rain':'Index')+'.png)'
+ choices('art',['正面','雨夜回眸'],artwork,i=>artwork=i)
+ choices('tabs',names,page,i=>page=i)
+ const v=el('view')
+ if(page===0){
+ v.innerHTML='<small>IDENTITY / 000</small><section><h1>李箱</h1><button id="save"></button></section><h2>蜘蛛巢 · 食指父辈</h2><small>LV. 65 / 同步 IV</small>'+stats(['体力','防御等级','速度','混乱阈值'],[263,67,'3–8',171])+'呼吸法　 /　 沉沦　 /　 神谕代行者'
+ el('save').textContent=saved?'✓ 已归档':'＋ 加入档案'
+ el('save').className=saved?'wine':''
+ el('save').onclick=()=>{saved=!saved;render()}
+ }else if(page===1){
+ const [name,type,a,b,c,d,tip]=data[skill]
+ v.innerHTML='<nav id="skills"></nav><p>'+type+'</p><h2>'+name+'</h2>'+stats(['基础威力','硬币威力','硬币数','攻击容量'],[a,'+'+b,c,d])+'<p>'+tip+'</p>'
+ choices('skills',['技能 Ⅰ','技能 Ⅱ','技能 Ⅲ','特殊技'],skill,i=>skill=i)
+ }else{
+ v.innerHTML='<small>PRESCRIPT / HERMES</small><h1>神谕代行</h1><p>简化演示，每次增加 3 层。</p><b>'+count+' / 9</b><progress max="9" value="'+count+'"></progress><p>'+(released?'特殊技已释放，代行清零。':count===9?'已解锁 Furioso-Replica。':'距解锁还需 '+(9-count)+' 层。')+'</p><nav><button id="exec" class="'+(count===9?'wine':'primary')+'">'+(count===9?'释放 Furioso-Replica':'执行指令 + 3')+'</button><button id="reset">重置</button></nav>'
+ el('exec').onclick=()=>{released=count===9;count=released?0:count+3;render()}
+ el('reset').onclick=()=>{released=false;count=0;render()}
+ }
+ if(page&&saved)v.insertAdjacentHTML('beforeend','<p>✓ 已归档</p>')
+ el('next').textContent=names[(page+1)%3]+'　 →'
+}
+el('next').onclick=()=>{page=(page+1)%3;render()}
+render()
+</script></html>
